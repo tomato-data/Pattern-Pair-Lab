@@ -34,25 +34,32 @@ sessions/
 
 ## 세션 폴더 구조 — 방법론별
 
-### M1: Pattern Pair Diagnosis (`pair`)
+### M1: Pattern Pair Diagnosis (`pair`) — v3.0
 
 ```
 01-pair-strategy-vs-decorator/
-├── task-spec.md                   # Claude가 제공한 task 명세
-├── forces-analysis.md             # 단계 1: 사전 진단 가설
-├── version-a-strategy/            # 사용자가 작성한 Strategy 버전
+├── task-spec.md                   # Claude 제공 task + 안티패턴 시나리오
+├── forces-analysis.md             # 단계 1~3 실시간 Q&A 누적 (Claude 작성)
+├── anti-pattern/                  # 단계 1: 의도적 안티패턴 코드 (사용자 작성)
+│   └── src.py 등
+├── version-a-{patternA}/          # 단계 2: 첫 패턴 적용
+│   ├── src/ 또는 src.py
+│   └── tests/
+├── version-b-{patternB}/          # 단계 3: 두 번째 패턴 적용
 │   ├── src/
-│   │   └── ...
-│   ├── tests/
-│   │   └── ...
-│   └── notes.md                   # 작성 중 Q&A 흔적 (선택)
-├── version-b-decorator/           # 사용자가 작성한 Decorator 버전
-│   ├── src/
-│   ├── tests/
-│   └── notes.md
-├── thought-experiments.md         # 단계 4-3: 사고 실험 결과
-├── comparison.md                  # ⭐ 비교 진단 결과 (Vault 승격 후보)
-└── retrospective.md               # 회고
+│   └── tests/
+├── real-world-contexts.md         # 단계 4: 실생활 컨텍스트 토론 (Claude 기록)
+├── comparison.md                  # ⭐ 단계 5: 비교 진단 (Vault 승격 후보)
+└── retrospective.md               # 단계 5: 회고
+```
+
+**도메인 회귀 모드** (축 3, 같은 도메인을 시간차 진화):
+```
+sessions/domains/{domain-name}-evolution/
+├── README.md                      # 진화 흐름 + 각 세션 링크
+├── session-01-{topic}.md          # 첫 세션에서 진화한 부분
+├── session-05-{topic}.md          # 5세션 후 추가된 부분
+└── ...
 ```
 
 ### M2: Refactoring Kata Q&A (`kata`)
@@ -93,17 +100,19 @@ sessions/
 
 새 Claude Code 세션을 열고, 방법론에 맞는 시작 메시지를 보냅니다.
 
-#### M1 시작 메시지
+#### M1 시작 메시지 (v3.0)
 
 ```
 M1 Pattern Pair Diagnosis Session — N회차
 
 쌍: {Pattern A} vs {Pattern B}
-참조 가능한 코드: {repo path or "없음"}
+언어: {Python | Go | TS | ...}
 시간 가용: 약 N시간
 
 세션 시작해주세요.
 ```
+
+Claude 흐름: 단계 0 빠른 개념 훑기 (5~10분) → **단계 1 안티패턴 실습 ⭐** → 단계 2 패턴 A 적용 → 단계 3 패턴 B 적용 → 단계 4 실생활 컨텍스트 토론 → 단계 5 기록(comparison + pattern-arrival-log + retrospective).
 
 #### M2 시작 메시지
 

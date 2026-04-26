@@ -154,33 +154,63 @@ Decorator의 **구현 형태**가 "Variation as Data"다 (Ep.8).
 
 ---
 
-## 쌍 선정 전략 — 난이도 순
+## 쌍 선정 전략 — v3 적합도 분류
 
-Bernstein 시리즈에 충실한 순서:
+M1 v3.0의 핵심 흐름은 **"안티패턴(고통) → 패턴 A 해소 → 패턴 B 해소 → 비교"**. 두 패턴이 **같은 안티패턴**을 **다르게 해소**해야 의미 있는 비교가 됩니다.
 
-### 초급 — Force가 선명한 쌍
+이 기준으로 13개 쌍을 3그룹으로 분류:
 
-1. **Strategy vs Decorator** (Ep.1, 4 직접 다룸) ⭐ 첫 세션 추천
-2. **Procedural vs OO** (Ep.7) — 패러다임 차이 체감
-3. **Variation as Data vs 서브클래스** (Ep.8) — 2^N 폭발 직접 경험
+### 그룹 A — v3에 정확히 부합 (메인 코스 7쌍) ✅
 
-### 중급 — Force 구분이 미묘한 쌍
+같은 안티패턴 출발점에서 두 해소가 의미 있게 갈라짐.
 
-4. **Strategy vs Template Method** (Ep.12, 14) — 독립 vs 구조 변동
-5. **Abstract Factory vs Strategy 단독** (Ep.3) — 대체 vs 일관성
-6. **Decorator vs CoR** (Ep.6) ⭐⭐ — UML 동일, 의도 다름. Bernstein의 핵심 구분
+| # | 쌍 | 공통 안티패턴 | 두 해소가 비교되는 축 | Bernstein 출처 |
+|---|---|----------|------------------|-------------|
+| 1 | **Strategy vs Decorator** ⭐ | `if mode == ...:` 안에 부가 행동까지 다 박힘 | 알고리즘 교체 vs 행동 누적 | Ep.1, 4 |
+| 2 | **State vs Strategy** | `if state == "X" and action == "Y"` 매트릭스 | 상태가 행동 소유 vs 외부 정책 교체 | — |
+| 6 | **Command vs Strategy** | 실행 단위가 메서드에 흩어진 거대 함수 | 호출 캡슐화 vs 알고리즘 캡슐화 | — |
+| 9 | **Memento vs Command** | undo가 깊은 상태 복사 hack으로 흩어짐 | 상태 스냅샷 vs 행위 스냅샷 | — |
+| 10 | **Template Method vs Strategy** | 비슷한 함수 3~5개가 뼈대까지 복붙 | 뼈대 고정 vs 전체 교체 | Ep.12, 14 |
+| 11 | **CoR vs Interceptor** | 조건 분기 + 후처리가 한 함수에 누적 | 단방향 중단 vs 양방향 미들웨어 | Ep.6 |
+| 13 | **Proxy vs Decorator** | 캐싱·접근제어·로깅이 본 메서드에 박힘 | 접근 제어 vs 행동 추가 | — |
 
-### 고급 — 시리즈 외부로 확장
+### 그룹 B — v3 가능, 안티패턴 정의 까다로움 (3쌍) ⚠️
 
-7. **State vs Strategy** — 상태 기반 vs 알고리즘 교체
-8. **Builder vs Factory** — 단계적 생성 vs 즉시 생성
-9. **Observer vs Mediator** — 분산 알림 vs 중앙 조정
-10. **Command vs Strategy** — 실행 캡슐화 vs 알고리즘 캡슐화
-11. **Memento vs Command** — 상태 스냅샷 vs 행위 스냅샷
-12. **Proxy vs Decorator** — 접근 제어 vs 행동 추가
-13. **Adapter vs Facade** — 인터페이스 변환 vs 단순화 wrapping
+진행 가능하지만 task spec 단계에서 **두 안티패턴을 따로 제시**하는 변형 허용.
 
-시리즈 내(1-6)는 출처 강해서 권장. 외부(7-13)는 M1 세션이 누적된 후 시도.
+| # | 쌍 | 어려움 |
+|---|---|---|
+| 3 | **Builder vs Factory** | 두 패턴이 너무 다른 문제(점진 vs 즉시)를 품. 같은 출발점에서 갈리는 게 인위적 |
+| 4 | **Observer vs Mediator** | 안티패턴이 "직접 호출 거미줄"인데 N개 객체가 필요해서 task 사이즈 큼 |
+| 7 | **Repository vs Specification** | 두 force가 거의 직교(저장 vs 쿼리). 하나의 안티패턴으로 묶기 어색 |
+
+### 그룹 C — v3 부적합, M3로 처리 (3쌍) ❌
+
+M1보다 M3 (Anti-pattern Diff) 형식이 적합.
+
+| # | 쌍 | 이유 |
+|---|---|---|
+| 5 | **Adapter vs Facade** | 두 패턴이 같은 처방을 쓸 수 있어서 비교가 안 됨 |
+| 8 | **Visitor vs Iterator** | force 자체가 다름. 같은 안티패턴에서 한쪽이 인위적 |
+| 12 | **Singleton vs Module-level State** | 두 해소가 거의 동일. 비교 가치 낮음 |
+
+### 시리즈 외 추가 후보 (Bernstein 직접 다룸)
+
+| 쌍 | 분류 | 비고 |
+|---|---|---|
+| **Procedural vs OO** | 그룹 A 변형 | Ep.7 직접. "class 감싸기 ≠ OO" 체감 |
+| **Variation as Data vs 서브클래스 폭발** | 그룹 A 변형 | Ep.8 직접. 2^N 폭발을 손으로 경험 |
+| **Abstract Factory vs Strategy 단독** | 그룹 B 변형 | Ep.3. "대체" vs "일관성" — 제약 도입의 가치 |
+
+### 권장 진행 순서
+
+1. **0~3개월**: 그룹 A 7쌍을 격주로 1회씩 → 일반 코스
+2. **3~6개월**: 그룹 B 3쌍 + 그룹 A 재방문 (다른 도메인)
+3. **6개월+**: 그룹 C는 M3로 짧게, 도메인 회귀 모드 시작
+
+### 첫 세션 추천
+
+**#1 Strategy vs Decorator** — 그룹 A 1순위, Bernstein 시리즈 Ep.1·4에서 직접 다룸, 안티패턴이 가장 명료(`if mode == ...` 거대 함수).
 
 ---
 

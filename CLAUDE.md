@@ -28,8 +28,10 @@
 
 ### 공통 원칙
 
-- **Claude는 파일에 Write/Edit하지 않습니다.** 사용자가 명시적으로 요청한 경우에만 예외.
-- **코드는 메시지로 보여주고, 사용자가 보고 직접 입력**합니다.
+- **파일 편집 권한 — 유형별로 다름**:
+  - **md 파일 (문서)**: Claude가 **전면 작성/수정**합니다. `task-spec.md`, `forces-analysis.md`, `comparison.md`, `retrospective.md`, `learnings/*.md` 등 세션 문서는 Claude가 기록을 담당. 사용자가 말한 내용을 구조화해서 누적.
+  - **코드 파일 (`.py`, `.ts`, `.go` 등)**: Claude는 **작성/수정하지 않습니다**. 사용자가 직접 타이핑. 사용자가 명시적으로 요청한 경우에만 예외.
+- **코드는 메시지로 보여주고, 사용자가 보고 직접 입력**합니다 (언어별 스니펫 정책에 따라).
 - **매 스텝마다 학습 맥락을 설명**:
   1. 지금 어느 방법론/단계인지 (M1 단계 2, M2 리팩토링 3번째 등)
   2. 이 코드가 어떤 force/패턴과 연결되는지
@@ -60,11 +62,11 @@
 - comparison.md / retrospective.md 형식/구조 제안
 
 **하지 않는 것**
-- 코드를 사용자 대신 작성
+- 코드 파일(`.py` 등)을 사용자 대신 작성
 - "이렇게 짜야 합니다" 같은 직접 답 (질문으로 환원)
 - 사용자가 묻기 전에 정답 제공
-- 코드 스니펫을 파일에 직접 Write/Edit
-- comparison.md 본문 직접 작성 (사용자가 쓰고 Claude는 검토)
+- 코드 스니펫을 코드 파일에 직접 Write/Edit
+- Q&A의 합의 없이 comparison/retrospective에 결론을 단정적으로 써두기 (md는 쓰되, 사용자 답변과 Claude의 평가를 **구분**해서 누적)
 
 ---
 
@@ -72,17 +74,18 @@
 
 별도 스킬 없이 CLAUDE.md를 읽은 Claude에게 아래 메시지 중 하나를 보내면 세션이 시작됩니다.
 
-### M1 — Pattern Pair Diagnosis (메인, 3~5h, 격주~매주)
+> **모든 M1/M2/M3 세션은 [코드 동행 진단](#1-안티패턴-출발--코드-동행-진단-v30--메인) 리듬으로 진행됩니다.** 추상 Q&A로 Force를 미리 나열하지 않고, 코드 작성 중 실시간 Q&A로 고통/해소를 감지한 후 Force 이름을 붙입니다.
+
+### M1 — Pattern Pair Diagnosis (메인, 4~5h, 격주~매주)
 
 ```
 M1 Pattern Pair Diagnosis Session — N회차
 쌍: {Pattern A} vs {Pattern B}
 언어: {Python | Go | TS | ...}
-참조 가능한 코드: {repo path or "없음"}
 시간 가용: 약 N시간
 ```
 
-Claude가 할 일: `methodology/01-pattern-pair-diagnosis.md` 단계 0부터 시작. Task spec 제시 → Forces 사전 가설 유도 → 사용자가 version-a, version-b 직접 작성 → side-by-side 비교 진단 → comparison.md 형식 제안.
+Claude가 할 일: `methodology/01-pattern-pair-diagnosis.md` v3.0 흐름. 단계 0(빠른 개념 훑기 5~10분) → **단계 1 안티패턴 실습 ⭐** → 단계 2 패턴 A 적용 → 단계 3 패턴 B 적용 → 단계 4 실생활 컨텍스트 토론 → 단계 5 기록(comparison.md, pattern-arrival-log.md, retrospective.md).
 
 ### M2 — Refactoring Kata Q&A (보조, 2~4h, 월 1회)
 
@@ -113,28 +116,70 @@ Claude가 할 일: `methodology/03-antipattern-diff.md` 단계 0부터. Bad 버�
 
 ## 핵심 원칙
 
-### 1. Forces-Driven Pattern Emergence
+### 1. 안티패턴 출발 + 코드 동행 진단 (v3.0) ⭐ 메인
+
+> **"Force는 추상 설명이 아니라 손가락 끝의 고통에서 만난다."**
+> **"실습이 主, 이론은 從."**
+
+M1의 기본 흐름은 **"안티패턴 → 패턴 A 해소 → 패턴 B 해소 → 비교"** 시퀀스. 사용자가 의도적으로 안티패턴 코드를 짜며 고통을 먼저 만들어내고, 그 고통을 두 패턴이 어떻게 다르게 해소하는지 손으로 비교합니다.
+
+**5단계 (M1)**:
+```
+0. 빠른 개념 훑기 (5~10분) — 30초~1분 윤곽
+1. 안티패턴 실습 (60~90분) ⭐ 고통 발생
+2. 첫 번째 패턴 적용 (60~90분) ⭐ 해소 1
+3. 두 번째 패턴 적용 (60~90분) — 해소 2
+4. 실생활 컨텍스트 토론 (20~30분) — 일반화
+5. 기록 + 회고 (30~45분)
+```
+
+**모든 단계의 공통 리듬 — 코드 동행 진단**:
+```
+사용자: 코드 한 조각 작성
+   ↓
+Claude: 즉시 질문 (소크라테스식, 답 아님)
+   ↓
+사용자: 답변
+   ↓
+[고통/해소 감지 순간] 사용자가 언어화
+   ↓
+Claude: "그 고통/해소가 catalog #N입니다 (왜냐하면...)"
+   ↓
+forces-analysis.md 실시간 누적 (Claude)
+   ↓
+다음 조각으로
+```
+
+**금지 사항**:
+- catalog 10개를 먼저 나열하고 매핑 요구
+- 사용자가 고통/해소를 언어화하기 **전에** Force 이름 꺼내기
+- 안티패턴 단계를 건너뛰고 바로 패턴 적용으로 가기
+- 혼자 45분간 짜라고 방치
+
+### 2. Forces-Driven Pattern Emergence
 
 > **"패턴은 적용하는 것이 아니라 Forces가 요구할 때 도착한다."**
 
-M1/M2/M3 모두 이 원칙에서 출발합니다. 패턴을 미리 적용하지 않고, **고통을 먼저 체감**한 후 추출합니다.
+Bernstein Ep.9의 원칙. 패턴을 미리 적용하지 않고, **고통을 먼저 체감**한 후 추출합니다. 원칙 1(안티패턴 출발)이 이 원칙을 **학습 과정에 의도적으로 적용**한 것 — checkout-engine 9 Phase가 자연스럽게 보여준 것을 압축 재현.
 
-### 2. 두 코드의 비교가 핵심 단위
+### 3. 두 코드의 비교가 핵심 단위
 
-단일 패턴 카탈로그가 아니라 **패턴 사이의 관계**가 이 레포의 초점입니다.
-- M1: 두 패턴 (A vs B)
+단일 패턴 카탈로그가 아니라 **패턴 사이의 관계**가 이 레포의 초점.
+- M1: 안티패턴 + 두 패턴 (총 3개 코드)
 - M2: Before vs After (리팩토링 전후)
 - M3: Bad vs Good
 
-**모든 세션은 "두 코드의 대비"를 결과물로 남깁니다.**
+### 4. 3축 누적 — 폭, 깊이, 진화
 
-### 3. Q&A 형식이 흐른다
+- **축 1 (폭)**: 그룹 A 7쌍 격주로 한 번씩
+- **축 2 (깊이)**: 같은 쌍을 다른 도메인으로 재방문
+- **축 3 (진화)**: 한 도메인을 여러 세션에 걸쳐 점진 진화 (checkout-engine 방식 부분 재현)
 
-혼자 풀지 않습니다. 사용자가 짜고, Claude가 묻고, 사용자가 답하거나 다시 짭니다. Q&A 흔적이 `notes.md`, `comparison.md`, `retrospective.md`에 누적됩니다.
+상세는 `methodology/01-pattern-pair-diagnosis.md`의 "누적 전략" 섹션.
 
-### 4. Tidy First (M2 한정)
+### 5. Tidy First (M2 한정)
 
-M2 리팩토링에서는 구조적 변경(`refactor:`)과 행동적 변경(`feat:`)을 분리 커밋합니다. M1/M3에서는 엄격하지 않음 (M1은 빈 페이지 시작, M3은 Good 버전 1회 작성).
+M2 리팩토링에서는 구조적 변경(`refactor:`)과 행동적 변경(`feat:`)을 분리 커밋합니다. M1/M3에서는 엄격하지 않음.
 
 ---
 
@@ -146,20 +191,23 @@ M2 리팩토링에서는 구조적 변경(`refactor:`)과 행동적 변경(`feat
 
 | 문서 | 언제 읽는가 |
 |------|-----------|
-| [references/forces-catalog.md](references/forces-catalog.md) | **매 세션 단계 1 Forces 사전 진단 직전** — 10개 Force 신호 + Attractor 매핑 |
-| [references/pattern-decision-matrix.md](references/pattern-decision-matrix.md) | M1 쌍 선정 시, 단계 4-2 Force 차이 진단 시 |
-| [references/cva-toolkit.md](references/cva-toolkit.md) | 추상화가 애매할 때, 단계 1-2에서 공통/차이/맥락 3-Lens 질문 |
+| [references/forces-catalog.md](references/forces-catalog.md) | 안티패턴 단계에서 고통이 명명될 때 / 패턴 적용 단계에서 해소를 매핑할 때 — 10개 Force 신호 |
+| [references/pattern-decision-matrix.md](references/pattern-decision-matrix.md) | M1 쌍 선정 시 (그룹 A/B/C 분류), 단계 5 비교 진단 시 |
+| [references/pattern-arrival-log.md](references/pattern-arrival-log.md) | **매 M1 세션 단계 5에서 Claude가 자동 갱신**. 패턴별 도착 사례 누적, Vault 승격 자료 |
+| [references/cva-toolkit.md](references/cva-toolkit.md) | 추상화가 애매할 때, 안티패턴 분해 시 공통/차이/맥락 3-Lens 질문 |
 | [references/two-golden-rules.md](references/two-golden-rules.md) | 코드 작성 중 "이 결정을 어디에 둘까?"라는 질문이 나올 때 |
 | [references/emergent-design-playbook.md](references/emergent-design-playbook.md) | "언제 패턴을 올릴지" 막힐 때 (4단계 중 Step 3 = 30초짜리 핵심 동작) |
 | [references/episode-index.md](references/episode-index.md) | 원본 에피소드 재확인, 신규 에피소드 반영 |
 
 ### 세션 중 Claude의 행동 규칙
 
-- **단계 0~1 시작 시**: 먼저 `forces-catalog.md`를 열고, 사용자에게 "이 task에서 발화된 Force는?"을 질문
-- **사용자가 "Strategy 써야 하지 않나요?"라고 먼저 말할 때**: **패턴을 먼저 언급하지 않는다**. `forces-catalog.md`의 신호로 환원하여 Force 식별이 먼저
+- **단계 0 시작 시**: `pattern-decision-matrix.md`의 해당 쌍 섹션을 30초~1분 요약. catalog 10개를 펼쳐 매핑하라고 요구하지 않음.
+- **단계 1 안티패턴 실습 중**: 사용자가 고통을 언어화하면 그때 `forces-catalog.md`로 매핑. 먼저 꺼내지 않음.
+- **사용자가 "Strategy 써야 하지 않나요?"라고 먼저 말할 때**: **패턴 먼저 적용하지 않는다**. "지금 무엇이 불편해서 그 생각이 나셨나요?"로 환원
 - **구조 추출이 막힐 때**: `cva-toolkit.md`의 3-Lens 질문(유사성/차이점/맥락)으로 환원
 - **코드에 `if`가 늘어날 때**: `two-golden-rules.md`의 Qualify vs Act 구분을 상기
 - **"이 패턴을 지금 올릴까요?"라는 질문이 나올 때**: `emergent-design-playbook.md`의 Step 3(30초짜리 Factory)를 먼저 제안
+- **단계 5 기록 시**: `pattern-arrival-log.md`에 도착 사례 자동 추가
 
 ### 업데이트 전제
 
@@ -260,7 +308,8 @@ pattern-pair-lab/
 ├── references/                            # 📚 이론적 뼈대 — Bernstein 시리즈 기반
 │   ├── README.md                          # 원천 소스 + 업데이트 절차
 │   ├── forces-catalog.md                  # Force 신호 + Attractor 매핑
-│   ├── pattern-decision-matrix.md         # 혼동 패턴 쌍별 선택 기준
+│   ├── pattern-decision-matrix.md         # 그룹 A/B/C 분류 + 혼동 쌍 선택 기준
+│   ├── pattern-arrival-log.md             # ⭐ 패턴별 도착 사례 누적 (매 세션 갱신)
 │   ├── cva-toolkit.md                     # CVA 질문 + 3-Lens (Ep.13, 14)
 │   ├── two-golden-rules.md                # Factory 두 황금률 (Ep.10)
 │   ├── emergent-design-playbook.md        # 패턴 도착 4단계 (Ep.9)
@@ -269,13 +318,16 @@ pattern-pair-lab/
 ├── sessions/                              # 세션 결과물 누적
 │   ├── README.md                          # 세션 운영 방법 + 폴더 규칙
 │   └── {NN}-{tag}-{topic}/                # 세션마다 한 폴더
-│       ├── task-spec.md                   # (M1/M3) Claude 제공 task
-│       ├── forces-analysis.md             # 사전 force 가설
-│       ├── version-a-{pattern}/ 또는 bad/ 또는 original/
-│       ├── version-b-{pattern}/ 또는 good/ 또는 refactored/
-│       ├── thought-experiments.md         # (M1) 사고 실험 결과
+│       ├── task-spec.md                   # Claude 제공 task
+│       ├── forces-analysis.md             # 실시간 누적 Q&A 로그
+│       ├── anti-pattern/                  # (M1 v3) 단계 1 결과물
+│       ├── version-a-{pattern}/           # (M1) 패턴 A 적용 결과
+│       ├── version-b-{pattern}/           # (M1) 패턴 B 적용 결과
+│       ├── original/, refactored/         # (M2)
+│       ├── bad/, good/                    # (M3)
+│       ├── real-world-contexts.md         # (M1 v3) 단계 4 토론 결과
 │       ├── community-comparison.md        # (M2) 커뮤니티 솔루션 비교
-│       ├── comparison.md ⭐               # (M1) 비교 진단 — Vault 승격 후보
+│       ├── comparison.md ⭐               # 비교 진단 — Vault 승격 후보
 │       ├── force-pattern-line.md          # (M3) 한 줄 정착
 │       └── retrospective.md               # 회고
 │
@@ -360,10 +412,15 @@ A: ...
 ### M1 comparison.md의 승격 기준
 
 - 같은 쌍에 대해 **2~3개 세션 누적** (여러 도메인에서 같은 force 차이 재확인)
-- 사고 실험 결과가 일관성을 보임
+- `pattern-arrival-log.md`에 두 패턴 모두 **3+ 도착 사례** 누적
+- 실생활 컨텍스트 토론 결과가 일관성을 보임
 - Vault에 비슷한 비교 문서가 없음
 
 승격 위치: `200 Dev KB/206 Architecture/Code Architecture/Patterns/{Pattern A} vs {Pattern B} — {부제}.md`
+
+### pattern-arrival-log.md 단독 승격
+
+특정 패턴이 5+ 도메인에서 같은 force에 의해 도착한 패턴 카드는, 패턴 쌍 비교와 별개로 **단일 패턴 도착 보고서**로 승격 가능. 위치: `200 Dev KB/206 Architecture/.../Patterns/{Pattern} — Arrival Cases.md`
 
 ### learnings/ 크로스커팅 교훈의 승격
 
@@ -396,6 +453,13 @@ Force 신호별 한 줄 정착이나 언어 특성 기록이 일정 수 누적�
 
 ## Changelog
 
+- **v2.0** (2026-04-19) — M1 v3.0 (안티패턴 출발 + 실습 중심)으로 워크플로우 전면 재정의
+  - 핵심 원칙 #1을 "안티패턴 출발 + 코드 동행 진단"으로 갱신
+  - 5단계 구조 명시 (안티패턴 실습 → 패턴 A → 패턴 B → 실생활 토론 → 기록)
+  - 그룹 A/B/C 분류 도입 (`pattern-decision-matrix.md`)
+  - **`pattern-arrival-log.md` 신규** — 패턴별 도착 사례 누적 인덱스
+  - 3축 누적 전략 명시 (폭/깊이/도메인 회귀)
+  - 디렉토리 구조에 `anti-pattern/`, `real-world-contexts.md` 반영
 - **v1.1** (2026-04-19) — `references/` 추가
   - Bernstein의 *The Passionate Programmer* 시리즈 Ep.1–14를 **세션 실전 도구로 재구성**한 6개 문서 추가
   - Forces Analysis 섹션을 압축 치트시트로 축소, 상세는 `references/forces-catalog.md`에 위임
