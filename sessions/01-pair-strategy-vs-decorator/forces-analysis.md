@@ -182,12 +182,93 @@ class HttpClient:
 ### 시작 — 2026-04-26
 
 **진입 시 변화점**:
-- `Transport` Protocol + `FakeTransport` 도입 (Seam 박기) — task-spec.md §"공통 유틸" 참조
+- `Transport` Protocol + `FakeTransport` 도입 (Seam 박기)
 - `HttpClient` Protocol 도입
-- 안티패턴의 `class HttpClient` 통째 폐기, **여러 전략 클래스**로 분리
+- 안티패턴의 `class HttpClient` 통째 폐기, 두 전략 클래스로 분리
 - 테스트는 `FakeTransport`만 주입 — `unittest.mock.patch` 불필요, MagicMock 불필요
 
-**(대기 중 — 사용자 첫 조각 작성 신호 대기)**
+### 진행 로그
+
+#### 라운드 1 — `BasicHttpStrategy` + 공통 유틸 도입
+
+**사용자 코드** (`version-a-strategy/src.py`):
+
+`Response`, `Transport`, `FakeTransport`, `HttpClient` Protocol을 task-spec에서 그대로 도입. `BasicHttpStrategy`는 `transport` 주입받아 `_transport.send(url, {})`만 호출.
+
+**처음 짠 버전의 버그**:
+- `self._transport = Transport` (대문자 — 클래스 자체 저장) → 호출 시 `TypeError`
+- 수정: `self._transport = transport` (소문자 — 인스턴스)
+
+**`base_url` / `_build_url` 처리**:
+- 단계 1에서 만든 헬퍼를 일단 주석으로 보존했다가, 이번 단계 핵심 force(retry vs basic)와 무관하므로 제거하기로 결정.
+- 향후 단계 4 사고실험에서 "URL 빌드는 어디로 가야 하지?" 다룸.
+
+**테스트 셋업 길이 변화**:
+- 단계 1 T2: `patch("src.urlopen")` + MagicMock 두 개 + `__enter__`/`__exit__` 설정 + `side_effect = [HTTPError, HTTPError, mock_cm]` + `HTTPError` 5인자 — 약 25줄
+- 단계 2 T1+T2 합계: `FakeTransport([Response(...), ...])` 한 줄 + 주입 한 줄 — 약 13줄
+- **`patch` / `MagicMock` / `__enter__` / `__exit__` / `side_effect` / `HTTPError` 다섯 개념이 한 번에 사라짐**
+
+**Force 매핑 (해소)**:
+- **#3 Seam Absence** ⭐⭐ — Transport Protocol 도입으로 가장 강하게 해소. mock 보일러플레이트 사라짐.
+- **#10 Scattered Decisions 전조** — `__init__` 비대화도 해소. `transport` 1개만 받음.
+
+#### 라운드 2 — `RetryableHttpStrategy`
+
+**사용자 질문 (작성 중)**:
+- "transport에 실체가 있어야 if 분기를 할 수 있는 거 아닌가?" — Strategy가 `FakeTransport`를 알아야 하는지 혼동.
+- Claude 답변: 분기 대상은 `transport` 자체가 아니라 `transport.send()`의 **반환값(Response)**. Strategy 코드는 `Transport` Protocol 계약과 `Response` 속성만 가정. 실체 결정은 호출자(테스트/main)의 책임.
+
+**최종 코드 (`get` 메서드)**:
+
+```python
+def get(self, url: str) -> Response:
+    response = self._transport.send(url, {})
+    for _ in range(self._max_retries - 1):
+        if response.status < 500:
+            return response
+        response = self._transport.send(url, {})
+    return response   # 모든 시도 실패 시 마지막 응답 반환 (옵션 a)
+```
+
+**단계 1과의 차이 — "실패 판단"의 위치 변화**:
+- 단계 1: `urllib`이 5xx에서 자동으로 `HTTPError` raise → try/except로 retry. **외부 라이브러리 행동에 의존**.
+- 단계 2: Transport는 항상 Response를 반환. **Strategy가 직접 `response.status >= 500`으로 실패 판단**. 결정이 명시적으로 Strategy 안으로 들어옴.
+
+**모든 시도 실패 시 결정**:
+- 단계 1: `raise Exception("retry failed")` 거친 봉합
+- 단계 2: 마지막 응답을 그대로 반환 (옵션 a). 호출자가 status로 일관 처리.
+
+**Force 매핑 (해소 + 잠재)**:
+- **결정 부재 해소**: retry 종료 시 반환이 명시적.
+- **#1 Independent Variation**: basic vs retry가 별개 클래스로 분리. 두 정책이 독립 진화 가능.
+
+#### Q1, Q2 답변 (사용자 자기 진단)
+
+**Q1. retry while loop 줄 수 단계 1 vs 단계 2** — (사용자 답변 미수령, Claude 추정: 비슷하거나 약간 짧음. mode 분기·try/except 부수 요소 사라진 만큼 본질만 남음)
+
+**Q2. Basic과 Retryable의 공통 코드** — 사용자 답변 ⭐:
+> "생성자의 transport와 send를 하는 기능"
+
+**Claude 평가**:
+- 정확한 포착. `__init__(self, transport: Transport)` 동일 + `self._transport.send(url, {})` 호출이 두 클래스에 공통.
+- 보완: RetryableHttpStrategy의 `send`는 **두 번** 등장 (첫 호출 + retry 시). 같은 호출이 세 곳에 분산.
+- **이게 단계 3 Decorator의 force 단서** — "RetryableHttpStrategy = BasicHttpStrategy의 행동 + retry 포장"으로 분해 가능.
+- Strategy로는 Basic / Retryable / Logging / RetryableLogging / ... **클래스 폭발 (#7)** 가능. Decorator는 "감싸 누적" 형태로 이 force 해소.
+
+### 종료 (2026-04-26)
+
+**단계 2 종료 신호 충족**:
+- 두 Strategy 깔끔하게 작성, T1·T2 통과
+- Mock 보일러플레이트 사라짐 — Force #3 해소를 손에 잡힘
+- 사용자가 Q2에서 **공통 코드 발견** — 단계 3 진입의 자연스러운 다리
+
+**다음**: 단계 3 — Decorator 적용. 같은 안티패턴 시나리오를 Decorator로 해소하면서 두 패턴의 force 차이를 비교.
+
+---
+
+## 단계 3 — Decorator 적용
+
+### (대기 중 — 사용자 진입 신호)
 
 ---
 
