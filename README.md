@@ -125,7 +125,7 @@ sessions/{NN}-{topic}/comparison.md
 
 - **상위 학습 시스템**: `[[Forces-Driven Pattern Emergence]]` (Obsidian Vault)
 - **메타 프레임워크**: `[[Development Philosophy — Hive Mind]]`
-- **기원 프로젝트**: [tomato-data/checkout-engine](https://github.com/tomato-data/checkout-engine)
+- **기원 프로젝트**: [tomato-vault/checkout-engine](https://github.com/tomato-vault/checkout-engine)
 - **TDD 워크플로우**: `~/.claude/skills/tdd/`
 - **Guided Learning 스킬**: `~/.claude/skills/guided-learning/`
 - **ODP 46규칙**: `~/.claude/skills/object-design-practices/`

@@ -438,7 +438,7 @@ Force 신호별 한 줄 정착이나 언어 특성 기록이 일정 수 누적�
 
 - **상위 학습 시스템**: Obsidian `[[Forces-Driven Pattern Emergence]]`
 - **메타 프레임워크**: `[[Development Philosophy — Hive Mind]]`
-- **기원 프로젝트**: [tomato-data/checkout-engine](https://github.com/tomato-data/checkout-engine)
+- **기원 프로젝트**: [tomato-vault/checkout-engine](https://github.com/tomato-vault/checkout-engine)
 - **TDD 스킬** (M2에서 필요 시): `~/.claude/skills/tdd/`
 - **ODP 스킬** (참고용): `~/.claude/skills/object-design-practices/`
 - **Bernstein 시리즈 원본** (지속 업데이트):
